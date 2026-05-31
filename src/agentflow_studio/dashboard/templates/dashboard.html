@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgentFlow Studio - Dashboard</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --border: #334155;
+            --text: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --accent: #3b82f6;
+            --accent2: #8b5cf6;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --node-planner: #3b82f6;
+            --node-researcher: #8b5cf6;
+            --node-analyst: #06b6d4;
+            --node-factchecker: #f59e0b;
+            --node-reporter: #22c55e;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border-bottom: 1px solid var(--border);
+            padding: 1.5rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header .badge {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: var(--accent);
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 0.75rem;
+            padding: 1.25rem;
+            transition: border-color 0.2s;
+        }
+
+        .stat-card:hover {
+            border-color: var(--accent);
+        }
+
+        .stat-card .label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-card .value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .stat-card .value.accent { color: var(--accent); }
+        .stat-card .value.accent2 { color: var(--accent2); }
+        .stat-card .value.success { color: var(--success); }
+        .stat-card .value.warning { color: var(--warning); }
+
+        /* Workflow Visualization */
+        .section {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .section h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text);
+        }
+
+        .workflow-pipeline {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            padding: 1rem 0;
+        }
+
+        .workflow-node {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: white;
+            position: relative;
+            min-width: 100px;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+
+        .workflow-node:hover {
+            transform: scale(1.05);
+        }
+
+        .workflow-node.planner { background: var(--node-planner); }
+        .workflow-node.researcher { background: var(--node-researcher); }
+        .workflow-node.analyst { background: var(--node-analyst); }
+        .workflow-node.factchecker { background: var(--node-factchecker); }
+        .workflow-node.reporter { background: var(--node-reporter); }
+
+        .workflow-arrow {
+            color: var(--text-secondary);
+            font-size: 1.25rem;
+            font-weight: bold;
+        }
+
+        /* Timeline */
+        .timeline {
+            position: relative;
+            padding-left: 2rem;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 0.5rem;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--border);
+        }
+
+        .timeline-item {
+            position: relative;
+            padding: 0.75rem 0;
+            padding-left: 1.5rem;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -1.625rem;
+            top: 1rem;
+            width: 0.75rem;
+            height: 0.75rem;
+            border-radius: 50%;
+            background: var(--border);
+        }
+
+        .timeline-item.running::before { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+        .timeline-item.completed::before { background: var(--success); }
+        .timeline-item.error::before { background: var(--error); }
+        .timeline-item.skipped::before { background: var(--text-secondary); }
+
+        .timeline-item .agent-name {
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        .timeline-item .agent-state {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .timeline-item .agent-time {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            font-family: monospace;
+        }
+
+        /* Tool Calls */
+        .tool-call {
+            background: rgba(59, 130, 246, 0.05);
+            border: 1px solid rgba(59, 130, 246, 0.15);
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            margin-bottom: 0.5rem;
+            font-size: 0.8rem;
+        }
+
+        .tool-call .tool-name {
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        .tool-call .tool-duration {
+            color: var(--text-secondary);
+            font-family: monospace;
+        }
+
+        .tool-call .tool-success { color: var(--success); }
+        .tool-call .tool-error { color: var(--error); }
+
+        /* Token Usage */
+        .token-bar {
+            height: 1.5rem;
+            background: var(--border);
+            border-radius: 0.25rem;
+            overflow: hidden;
+            margin: 0.25rem 0;
+        }
+
+        .token-bar .prompt {
+            height: 100%;
+            background: var(--accent);
+            display: inline-block;
+            transition: width 0.3s;
+        }
+
+        .token-bar .completion {
+            height: 100%;
+            background: var(--accent2);
+            display: inline-block;
+            transition: width 0.3s;
+        }
+
+        /* Refresh indicator */
+        .auto-refresh {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .auto-refresh .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-secondary);
+        }
+
+        .empty-state .icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container { padding: 1rem; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .workflow-pipeline { flex-direction: column; }
+            .workflow-arrow { transform: rotate(90deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🔬 AgentFlow Studio</h1>
+        <div class="auto-refresh">
+            <span class="dot"></span>
+            <span>Auto-refresh every 3s</span>
+            <span class="badge" id="connection-status">Connected</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Stats Row -->
+        <div class="stats-grid" id="stats-grid">
+            <div class="stat-card">
+                <div class="label">Total Execution Time</div>
+                <div class="value accent" id="stat-time">--</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">Agent States</div>
+                <div class="value" id="stat-agents">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">Tool Calls</div>
+                <div class="value accent2" id="stat-tools">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">Total Tokens</div>
+                <div class="value warning" id="stat-tokens">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">Est. Cost (USD)</div>
+                <div class="value success" id="stat-cost">$0.00</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">Node Executions</div>
+                <div class="value" id="stat-nodes">0</div>
+            </div>
+        </div>
+
+        <!-- Workflow Pipeline -->
+        <div class="section">
+            <h2>📊 Workflow Pipeline</h2>
+            <div class="workflow-pipeline">
+                <div class="workflow-node planner">🧠 Planner</div>
+                <div class="workflow-arrow">→</div>
+                <div class="workflow-node researcher">🔍 Researcher</div>
+                <div class="workflow-arrow">→</div>
+                <div class="workflow-node analyst">📈 Analyst</div>
+                <div class="workflow-arrow">→</div>
+                <div class="workflow-node factchecker">✅ Fact Checker</div>
+                <div class="workflow-arrow">→</div>
+                <div class="workflow-node reporter">📝 Report Writer</div>
+            </div>
+            <div id="node-execution-times" style="margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-secondary); text-align: center;">
+                No executions yet
+            </div>
+        </div>
+
+        <!-- Two Column Layout -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+            <!-- Agent Timeline -->
+            <div class="section">
+                <h2>⏱️ Agent Timeline</h2>
+                <div class="timeline" id="timeline">
+                    <div class="empty-state">
+                        <div class="icon">🤖</div>
+                        <p>No agent activity recorded yet</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tool Calls -->
+            <div class="section">
+                <h2>🔧 Tool Calls</h2>
+                <div id="tool-calls-container">
+                    <div class="empty-state">
+                        <div class="icon">🛠️</div>
+                        <p>No tool calls recorded yet</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Token Usage -->
+        <div class="section">
+            <h2>💰 Token Usage & Cost</h2>
+            <div id="token-usage-container">
+                <div class="empty-state">
+                    <div class="icon">📊</div>
+                    <p>No token usage data yet</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Node Execution Path -->
+        <div class="section">
+            <h2>🗺️ Execution Path</h2>
+            <div id="execution-path" style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <span style="color: var(--text-secondary);">No execution path recorded</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Auto-refresh data
+        async function refreshData() {
+            try {
+                const [statusRes, timelineRes, toolsRes, tokensRes, nodesRes] = await Promise.all([
+                    fetch('/api/workflow/status'),
+                    fetch('/api/workflow/timeline'),
+                    fetch('/api/workflow/tools'),
+                    fetch('/api/workflow/tokens'),
+                    fetch('/api/workflow/nodes')
+                ]);
+
+                const status = await statusRes.json();
+                const timeline = await timelineRes.json();
+                const tools = await toolsRes.json();
+                const tokens = await tokensRes.json();
+                const nodes = await nodesRes.json();
+
+                updateStats(status);
+                updateTimeline(timeline.timeline);
+                updateToolCalls(tools.tool_calls);
+                updateTokens(tokens);
+                updateNodes(nodes.nodes);
+
+                document.getElementById('connection-status').textContent = 'Connected';
+                document.getElementById('connection-status').style.color = '#22c55e';
+            } catch (e) {
+                document.getElementById('connection-status').textContent = 'Disconnected';
+                document.getElementById('connection-status').style.color = '#ef4444';
+            }
+        }
+
+        function updateStats(status) {
+            const wf = status.workflow || {};
+            const tk = status.tokens || {};
+            
+            document.getElementById('stat-time').textContent = (wf.total_time || 0).toFixed(2) + 's';
+            document.getElementById('stat-agents').textContent = wf.agent_states || 0;
+            document.getElementById('stat-tools').textContent = wf.tool_calls || 0;
+            document.getElementById('stat-tokens').textContent = (tk.total_tokens || 0).toLocaleString();
+            document.getElementById('stat-cost').textContent = '$' + (tk.total_cost || 0).toFixed(4);
+            document.getElementById('stat-nodes').textContent = wf.node_executions || 0;
+        }
+
+        function updateTimeline(timelineData) {
+            const container = document.getElementById('timeline');
+            if (!timelineData || timelineData.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="icon">🤖</div><p>No agent activity recorded yet</p></div>';
+                return;
+            }
+
+            container.innerHTML = timelineData.map(item => `
+                <div class="timeline-item ${item.state}">
+                    <div class="agent-name">${item.agent}</div>
+                    <div class="agent-state">${item.state.toUpperCase()}</div>
+                    <div class="agent-time">+${item.elapsed.toFixed(2)}s</div>
+                    ${item.metadata && Object.keys(item.metadata).length > 0 ? 
+                        `<div style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.25rem;">
+                            ${JSON.stringify(item.metadata).substring(0, 100)}
+                        </div>` : ''}
+                </div>
+            `).join('');
+        }
+
+        function updateToolCalls(toolCalls) {
+            const container = document.getElementById('tool-calls-container');
+            if (!toolCalls || toolCalls.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="icon">🛠️</div><p>No tool calls recorded yet</p></div>';
+                return;
+            }
+
+            container.innerHTML = toolCalls.map(tc => `
+                <div class="tool-call">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span class="tool-name">🔧 ${tc.tool}</span>
+                        <span class="tool-duration">${tc.duration.toFixed(2)}s</span>
+                    </div>
+                    <div style="margin-top: 0.25rem; font-size: 0.7rem; color: var(--text-secondary);">
+                        Args: ${tc.args || 'N/A'}
+                    </div>
+                    <div class="${tc.success ? 'tool-success' : 'tool-error'}" style="margin-top: 0.25rem;">
+                        ${tc.success ? '✅ Success' : '❌ Failed'} - ${(tc.result_preview || '').substring(0, 100)}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateTokens(tokenData) {
+            const container = document.getElementById('token-usage-container');
+            if (!tokenData || !tokenData.total_tokens) {
+                container.innerHTML = '<div class="empty-state"><div class="icon">📊</div><p>No token usage data yet</p></div>';
+                return;
+            }
+
+            const maxTokens = Math.max(tokenData.total_prompt_tokens, tokenData.total_completion_tokens);
+            const total = tokenData.total_tokens;
+            
+            let html = `
+                <div style="margin-bottom: 1rem;">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 0.25rem;">
+                        <span>Prompt: ${(tokenData.total_prompt_tokens || 0).toLocaleString()}</span>
+                        <span>Completion: ${(tokenData.total_completion_tokens || 0).toLocaleString()}</span>
+                    </div>
+                    <div class="token-bar">
+                        <div class="prompt" style="width: ${total > 0 ? (tokenData.total_prompt_tokens / total * 100) : 0}%"></div>
+                        <div class="completion" style="width: ${total > 0 ? (tokenData.total_completion_tokens / total * 100) : 0}%"></div>
+                    </div>
+                </div>
+                <div style="font-size: 0.8rem; margin-bottom: 0.5rem;">
+                    <strong>Total Calls:</strong> ${tokenData.total_calls} | 
+                    <strong>Total Tokens:</strong> ${total.toLocaleString()} | 
+                    <strong>Est. Cost:</strong> <span style="color: var(--success);">$${tokenData.total_cost.toFixed(4)}</span>
+                </div>
+            `;
+
+            if (tokenData.by_node) {
+                html += '<div style="font-size: 0.75rem;">';
+                for (const [node, usage] of Object.entries(tokenData.by_node)) {
+                    if (usage.total_tokens > 0) {
+                        html += `
+                            <div style="display: flex; justify-content: space-between; padding: 0.25rem 0; border-bottom: 1px solid var(--border);">
+                                <span>${node}</span>
+                                <span>${usage.total_tokens.toLocaleString()} tokens | $${usage.total_cost.toFixed(4)}</span>
+                            </div>
+                        `;
+                    }
+                }
+                html += '</div>';
+            }
+
+            container.innerHTML = html;
+        }
+
+        function updateNodes(nodeData) {
+            const container = document.getElementById('execution-path');
+            const timesContainer = document.getElementById('node-execution-times');
+            
+            if (!nodeData || nodeData.length === 0) {
+                container.innerHTML = '<span style="color: var(--text-secondary);">No execution path recorded</span>';
+                timesContainer.textContent = 'No executions yet';
+                return;
+            }
+
+            const nodeColors = {
+                'planner': 'var(--node-planner)',
+                'researcher': 'var(--node-researcher)',
+                'analyst': 'var(--node-analyst)',
+                'fact_checker': 'var(--node-factchecker)',
+                'report_writer': 'var(--node-reporter)'
+            };
+
+            container.innerHTML = nodeData.map((n, i) => `
+                <span style="display: inline-flex; align-items: center; gap: 0.25rem;">
+                    <span style="
+                        background: ${nodeColors[n.name] || 'var(--border)'};
+                        color: white;
+                        padding: 0.25rem 0.75rem;
+                        border-radius: 0.25rem;
+                        font-size: 0.75rem;
+                        font-weight: 600;
+                    ">${n.name}</span>
+                    <span style="font-size: 0.65rem; color: var(--text-secondary);">${n.duration.toFixed(2)}s</span>
+                    ${i < nodeData.length - 1 ? '<span style="color: var(--text-secondary);">→</span>' : ''}
+                </span>
+            `).join('');
+
+            // Node times
+            const nodeTimes = {};
+            nodeData.forEach(n => {
+                if (!nodeTimes[n.name]) nodeTimes[n.name] = { total: 0, count: 0 };
+                nodeTimes[n.name].total += n.duration;
+                nodeTimes[n.name].count += 1;
+            });
+            
+            timesContainer.innerHTML = Object.entries(nodeTimes).map(([name, data]) => 
+                `<span style="margin-right: 1rem;">${name}: ${data.total.toFixed(2)}s (${data.count} calls)</span>`
+            ).join('');
+        }
+
+        // Initial load
+        refreshData();
+        // Auto-refresh every 3 seconds
+        setInterval(refreshData, 3000);
+    </script>
+</body>
+</html>
