@@ -27,6 +27,7 @@ env/
 
 # Knowledge Base
 kb_data/
+test_kb/
 *.chroma/
 
 # Logs
